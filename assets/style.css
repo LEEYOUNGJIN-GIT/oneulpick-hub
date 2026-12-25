@@ -472,15 +472,21 @@ a { color: inherit; }
 }
 .state p + p { margin-top: 6px; }
 .state .state-hint {
-  margin-top: 12px;
+  margin: 12px auto 0;
+  max-width: 420px;
   font-size: 13px;
   color: #9A8C83;
   background: #FBF6F2;
   border: 1px dashed var(--line-strong);
   border-radius: 12px;
   padding: 10px 12px;
-  display: inline-block;
+  display: block;
   text-align: left;
+}
+.state .state-hint + .btn {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
 }
 .state .state-hint strong { color: var(--coral-dark); }
 .state .btn {
