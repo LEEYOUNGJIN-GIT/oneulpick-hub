@@ -1,0 +1,135 @@
+# 오늘의 픽 — 링크 허브
+
+> 매일 쓰기 좋은 생활·시즌템을 한눈에 정리하는 큐레이션  
+> YouTube **[@OneulPickLabKR](https://www.youtube.com/@OneulPickLabKR)** 프로필 링크용 상품 모음 페이지
+
+- **공개 URL**: https://leeyoungjin-git.github.io/oneulpick-hub/
+- **구성**: 순수 HTML / CSS / JS (빌드 도구·외부 프레임워크 없음, GitHub Pages `main` / 루트 배포)
+- **데이터**: `data/products.json` — 이 파일만 수정하면 페이지에 자동 반영됩니다.
+
+## 화면 구성
+
+| 영역 | 내용 |
+|---|---|
+| 상단 고정 고지 | `※ 이 페이지에 게시된 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.` (스크롤해도 항상 보이도록 sticky) |
+| 브랜드 헤더 | 오늘의 픽 · `@OneulPickLabKR` · 한 줄 소개 · 유튜브 채널 바로가기 버튼 |
+| 검색·필터 | 번호 검색(`#01`, `01`, `1`) / 키워드 검색 / 카테고리 칩(전체·생활·주방·정리·시즌) |
+| 카드 목록 | `data/products.json`을 읽어 동적 렌더링. 0건이면 “준비 중” 안내 화면 표시 |
+| 푸터 | 대가성 고지 재안내 · 가격/재고 주의 문구 · `© 2026 오늘의 픽` |
+
+## 파일 구조
+
+```
+.
+├── index.html            # 페이지 마크업 (meta/OG 태그 포함)
+├── assets/
+│   ├── style.css         # 모바일 최우선 반응형 스타일
+│   └── app.js            # products.json 로드 · 검색/필터 · 카드 렌더링
+├── data/
+│   └── products.json     # 상품 데이터 (현재 빈 배열 [])
+├── scripts/
+│   └── add_product.py    # 상품 1건 추가 CLI (선택)
+├── tests/
+│   └── test_add_product.py
+├── LICENSE               # MIT
+└── .nojekyll             # GitHub Pages Jekyll 처리 비활성화
+```
+
+## 상품 1건 추가하기
+
+### 방법 1 — CLI 스크립트 (권장)
+
+```bash
+python3 scripts/add_product.py \
+  --num 1 \
+  --title "상품명" \
+  --category 주방 \
+  --summary "한두 문장 설명" \
+  --short-url "https://link.coupang.com/a/XXXXXX" \
+  --video-url "https://www.youtube.com/shorts/XXXXXXXX" \
+  --badge "인기"
+```
+
+- `--short-url` : 쿠팡 파트너스에서 발급받은 **실제** 링크만 넣습니다. (가짜·임의 링크 금지)
+- `--video-url`, `--badge` 는 선택입니다.
+- `id` 를 생략하면 `pick-01` 형식으로 자동 생성됩니다. (`--id pick-01` 로 지정 가능)
+- `date_added` 를 생략하면 오늘 날짜(YYYY-MM-DD)가 들어갑니다.
+- 같은 번호(`num`)나 같은 `id` 가 이미 있으면 거부합니다.
+- 추가 후 `data/products.json` 은 `num` 순으로 정렬되어 저장됩니다.
+
+```bash
+python3 scripts/add_product.py --list       # 등록된 상품 목록 보기
+python3 scripts/add_product.py --validate   # 데이터 형식·중복 검사
+```
+
+### 방법 2 — JSON 직접 편집
+
+`data/products.json` 배열에 객체 1개를 추가합니다.
+
+```json
+[
+  {
+    "id": "pick-01",
+    "num": 1,
+    "title": "상품명",
+    "category": "주방",
+    "summary": "한두 문장 설명",
+    "short_url": "https://link.coupang.com/a/XXXXXX",
+    "video_url": "https://www.youtube.com/shorts/XXXXXXXX",
+    "date_added": "2026-12-25",
+    "badge": "인기"
+  }
+]
+```
+
+### 상품 JSON 스키마
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `id` | string | 권장 | 고유 ID. 생략 시 `pick-{num 2자리}`. 중복 불가 |
+| `num` | integer | ✅ | 쇼츠에서 부르는 번호(1 이상 정수). 화면에는 `#01`처럼 2자리로 표시 |
+| `title` | string | ✅ | 상품명 |
+| `category` | string | ✅ | `생활` · `주방` · `정리` · `시즌` 중 하나 |
+| `summary` | string | 권장 | 1~2문장 설명 (카드에서 최대 3줄 표시) |
+| `short_url` | string | ✅ | 쿠팡 파트너스 링크 (`https://`). 비어 있으면 “링크 준비 중”으로 표시 |
+| `video_url` | string \| null | 선택 | 해당 상품을 소개한 쇼츠 URL. 있으면 “쇼츠 보기” 버튼 표시 |
+| `date_added` | string | 권장 | `YYYY-MM-DD` 등록일 |
+| `badge` | string \| null | 선택 | `인기` · `신상` · `가성비` 등 짧은 배지 문구 |
+
+> 페이지는 **가격을 표시하지 않습니다.** 가격·재고·배송 정보는 클릭 시점의 쿠팡 기준이며, 카드에는 사실과 다른 내용을 적지 않습니다.
+
+### 상품 추가 후 배포
+
+```bash
+git add data/products.json
+git commit -m "feat: add pick #01"
+git push origin main
+```
+
+GitHub Pages(`main` / 루트)가 자동 재배포합니다. 보통 1~2분 뒤 반영되며, 페이지는 로드할 때마다 `data/products.json` 을 새로 받아옵니다.
+
+## 로컬 미리보기
+
+`fetch()` 로 JSON 을 읽으므로 파일을 바로 여는 대신 간단한 서버로 엽니다.
+
+```bash
+python3 -m http.server 8000
+# http://localhost:8000/
+```
+
+## 테스트
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## 운영 원칙 (광고 표시)
+
+- 대가성 문구는 **페이지 상단에 스크롤 없이 항상 보이도록** 고정되어 있고, 푸터에도 다시 안내합니다.
+- 쿠팡 로고·트레이드마크는 사용하지 않으며, 코랄/오렌지 계열의 자체 브랜드 색만 사용합니다.
+- 제휴 링크에는 `rel="sponsored noopener noreferrer"` 와 “광고” 표시가 붙습니다.
+- 상품 링크가 아직 발급되지 않은 동안에는 **가짜 상품명·가짜 제휴 링크를 넣지 않고** 준비 상태 화면만 보여 줍니다.
+
+## 라이선스
+
+[MIT](./LICENSE) © 2026 오늘의 픽
