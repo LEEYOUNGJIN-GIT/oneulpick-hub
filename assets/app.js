@@ -17,18 +17,44 @@
     noresult: document.getElementById('state-noresult'),
     error: document.getElementById('state-error'),
     retry: document.getElementById('retry-btn'),
-    reset: document.getElementById('reset-filter-btn')
+    reset: document.getElementById('reset-filter-btn'),
+    pinned: document.getElementById('pinned-pick')
   };
 
   var state = {
     products: [],
     query: '',
     category: '전체',
-    loaded: false
+    loaded: false,
+    pinnedNum: null
   };
 
   function pad2(n) {
     return String(n).padStart(2, '0');
+  }
+
+  function formatNumber(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* 영상 프로필 링크 딥링크: 해시 #p02(또는 #p2, #02) · 쿼리 ?item=2(또는 p02) → 상품 번호 */
+  function parseDeepLinkNum() {
+    var hash = (window.location.hash || '').trim();
+    var hm = hash.match(/^#p0*(\d{1,3})$/i);
+    if (hm) return Number(hm[1]);
+    try {
+      var item = new URLSearchParams(window.location.search).get('item');
+      var im = (item || '').trim().match(/^(?:p|#)?0*(\d{1,3})$/i);
+      if (im) return Number(im[1]);
+    } catch (e) { /* 구형 브라우저: 해시만 사용 */ }
+    return null;
+  }
+
+  function findProductByNum(num) {
+    for (var i = 0; i < state.products.length; i++) {
+      if (state.products[i].num === num) return state.products[i];
+    }
+    return null;
   }
 
   function isValidHttpUrl(value) {
@@ -60,7 +86,14 @@
       short_url: isValidHttpUrl(raw.short_url) ? raw.short_url.trim() : '',
       video_url: isValidHttpUrl(raw.video_url) ? raw.video_url.trim() : '',
       date_added: typeof raw.date_added === 'string' ? raw.date_added.trim() : '',
-      badge: typeof raw.badge === 'string' ? raw.badge.trim() : ''
+      badge: typeof raw.badge === 'string' ? raw.badge.trim() : '',
+      /* 선택 필드: 딥링크 고정 배너·메시지 일치용 */
+      price_krw: (typeof raw.price_krw === 'number' && isFinite(raw.price_krw) && raw.price_krw > 0)
+        ? raw.price_krw : null,
+      review_count: (typeof raw.review_count === 'number' && isFinite(raw.review_count) && raw.review_count >= 0)
+        ? raw.review_count : null,
+      price_note: typeof raw.price_note === 'string' ? raw.price_note.trim() : '',
+      headline: typeof raw.headline === 'string' ? raw.headline.trim() : ''
     };
   }
 
@@ -88,10 +121,19 @@
   }
 
   function getFiltered() {
-    return state.products.filter(function (p) {
+    var list = state.products.filter(function (p) {
       var categoryOk = state.category === '전체' || p.category === state.category;
       return categoryOk && matchesQuery(p, state.query);
     });
+    /* 딥링크로 지목된 상품(#p02)은 목록에서도 맨 앞으로 */
+    if (state.pinnedNum !== null) {
+      list = list.slice().sort(function (a, b) {
+        var pa = a.num === state.pinnedNum ? 0 : 1;
+        var pb = b.num === state.pinnedNum ? 0 : 1;
+        return pa - pb || a.num - b.num;
+      });
+    }
+    return list;
   }
 
   function el(tag, className, text) {
@@ -101,23 +143,7 @@
     return node;
   }
 
-  function buildCard(p) {
-    var card = el('article', 'card');
-    card.setAttribute('data-num', pad2(p.num));
-
-    var cover = el('div', 'card-cover');
-    cover.appendChild(el('span', 'card-num', '#' + pad2(p.num)));
-
-    var tags = el('div', 'card-tags');
-    tags.appendChild(el('span', 'card-cat', p.category));
-    if (p.badge) tags.appendChild(el('span', 'card-badge', p.badge));
-    cover.appendChild(tags);
-
-    var body = el('div', 'card-body');
-    body.appendChild(el('h2', 'card-title', p.title));
-    if (p.summary) body.appendChild(el('p', 'card-summary', p.summary));
-    if (p.date_added) body.appendChild(el('p', 'card-meta', '등록 ' + p.date_added));
-
+  function buildActionButtons(p) {
     var actions = el('div', 'card-actions');
 
     if (p.short_url) {
@@ -144,10 +170,99 @@
       actions.appendChild(shorts);
     }
 
-    body.appendChild(actions);
+    return actions;
+  }
+
+  function buildCard(p) {
+    var card = el('article', 'card');
+    card.setAttribute('data-num', pad2(p.num));
+    if (state.pinnedNum !== null && p.num === state.pinnedNum) {
+      card.classList.add('is-highlight');
+    }
+
+    var cover = el('div', 'card-cover');
+    cover.appendChild(el('span', 'card-num', '#' + pad2(p.num)));
+
+    var tags = el('div', 'card-tags');
+    tags.appendChild(el('span', 'card-cat', p.category));
+    if (p.badge) tags.appendChild(el('span', 'card-badge', p.badge));
+    cover.appendChild(tags);
+
+    var body = el('div', 'card-body');
+    body.appendChild(el('h2', 'card-title', p.title));
+    if (p.summary) body.appendChild(el('p', 'card-summary', p.summary));
+    if (p.date_added) body.appendChild(el('p', 'card-meta', '등록 ' + p.date_added));
+
+    body.appendChild(buildActionButtons(p));
     card.appendChild(cover);
     card.appendChild(body);
     return card;
+  }
+
+  /* 영상 헤드라인과 같은 메시지의 딥링크 고정 배너 카드 */
+  function buildPinned(p) {
+    var box = el('article', 'pinned-card');
+    box.setAttribute('data-num', pad2(p.num));
+
+    var head = el('div', 'pinned-head');
+    head.appendChild(el('span', 'pinned-tag', '영상에서 본 상품'));
+    head.appendChild(el('span', 'pinned-num', '#' + pad2(p.num)));
+    box.appendChild(head);
+
+    box.appendChild(el('h2', 'pinned-headline', p.headline || p.title));
+    if (p.headline) box.appendChild(el('p', 'pinned-title', p.title));
+
+    var meta = [];
+    if (p.price_note) meta.push(p.price_note);
+    if (typeof p.review_count === 'number') meta.push('리뷰 ' + formatNumber(p.review_count) + '개');
+    if (meta.length) box.appendChild(el('p', 'pinned-meta', meta.join(' · ')));
+    if (p.summary) box.appendChild(el('p', 'pinned-summary', p.summary));
+
+    box.appendChild(buildActionButtons(p));
+
+    var unpin = el('button', 'pinned-unpin', '전체 상품 목록 보기');
+    unpin.type = 'button';
+    unpin.addEventListener('click', function () {
+      try {
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+      } catch (e) { /* 주소 정리는 실패해도 무방 */ }
+      state.pinnedNum = null;
+      render();
+    });
+    box.appendChild(unpin);
+
+    return box;
+  }
+
+  function renderPinned() {
+    var host = els.pinned;
+    if (!host) return;
+    host.replaceChildren();
+    if (!state.loaded || state.pinnedNum === null) {
+      host.hidden = true;
+      return;
+    }
+    var p = findProductByNum(state.pinnedNum);
+    if (!p) {
+      host.hidden = true;
+      return;
+    }
+    host.appendChild(buildPinned(p));
+    host.hidden = false;
+  }
+
+  function applyDeepLink(scroll) {
+    state.pinnedNum = parseDeepLinkNum();
+    render();
+    if (scroll && state.pinnedNum !== null && els.pinned && !els.pinned.hidden) {
+      try {
+        els.pinned.scrollIntoView({ block: 'start' });
+      } catch (e) {
+        els.pinned.scrollIntoView();
+      }
+    }
   }
 
   function render() {
@@ -156,6 +271,7 @@
     var isFiltering = state.query.trim() !== '' || state.category !== '전체';
 
     els.error.hidden = true;
+    renderPinned();
 
     if (!state.loaded) {
       els.grid.hidden = true;
@@ -234,7 +350,11 @@
           .filter(Boolean)
           .sort(function (a, b) { return a.num - b.num; });
         state.loaded = true;
+        state.pinnedNum = parseDeepLinkNum();
         render();
+        if (state.pinnedNum !== null && els.pinned && !els.pinned.hidden) {
+          try { els.pinned.scrollIntoView({ block: 'start' }); } catch (e) { /* noop */ }
+        }
       })
       .catch(function (err) {
         console.error('[오늘의 픽] 상품 목록 로드 실패:', err);
@@ -271,6 +391,7 @@
 
     els.reset.addEventListener('click', resetFilters);
     els.retry.addEventListener('click', loadProducts);
+    window.addEventListener('hashchange', function () { applyDeepLink(false); });
   }
 
   document.addEventListener('DOMContentLoaded', function () {

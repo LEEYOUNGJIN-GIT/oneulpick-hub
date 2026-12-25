@@ -14,6 +14,7 @@
 | 상단 고정 고지 | `※ 이 페이지에 게시된 링크는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.` (스크롤해도 항상 보이도록 sticky) |
 | 브랜드 헤더 | 오늘의 픽 · `@OneulPickLabKR` · 한 줄 소개 · 유튜브 채널 바로가기 버튼 |
 | 검색·필터 | 번호 검색(`#01`, `01`, `1`) / 키워드 검색 / 카테고리 칩(전체·생활·주방·정리·시즌) |
+| 딥링크 고정 배너 | `https://leeyoungjin-git.github.io/oneulpick-hub/#p02` 또는 `?item=2` 로 들어오면 해당 상품을 최상단에 하이라이트 고정하고, 영상 헤드라인과 같은 문구(`headline`)를 크게 보여 줍니다 |
 | 카드 목록 | `data/products.json`을 읽어 동적 렌더링. 0건이면 “준비 중” 안내 화면 표시 |
 | 푸터 | 대가성 고지 재안내 · 가격/재고 주의 문구 · `© 2026 오늘의 픽` |
 
@@ -47,11 +48,16 @@ python3 scripts/add_product.py \
   --summary "한두 문장 설명" \
   --short-url "https://link.coupang.com/a/XXXXXX" \
   --video-url "https://www.youtube.com/shorts/XXXXXXXX" \
-  --badge "인기"
+  --badge "인기" \
+  --price-krw 23690 \
+  --review-count 50656 \
+  --price-note "2026-12-25 기준 · 골드박스 특가 · 로켓배송" \
+  --headline "겨울밤 목 칼칼할 때 · 23,690원 특가"
 ```
 
 - `--short-url` : 쿠팡 파트너스에서 발급받은 **실제** 링크만 넣습니다. (가짜·임의 링크 금지)
 - `--video-url`, `--badge` 는 선택입니다.
+- `--price-krw`, `--review-count`, `--price-note`, `--headline` 은 선택(딥링크 고정 배너용)이며, 값이 없으면 저장하지 않습니다.
 - `id` 를 생략하면 `pick-01` 형식으로 자동 생성됩니다. (`--id pick-01` 로 지정 가능)
 - `date_added` 를 생략하면 오늘 날짜(YYYY-MM-DD)가 들어갑니다.
 - 같은 번호(`num`)나 같은 `id` 가 이미 있으면 거부합니다.
@@ -95,8 +101,19 @@ python3 scripts/add_product.py --validate   # 데이터 형식·중복 검사
 | `video_url` | string \| null | 선택 | 해당 상품을 소개한 쇼츠 URL. 있으면 “쇼츠 보기” 버튼 표시 |
 | `date_added` | string | 권장 | `YYYY-MM-DD` 등록일 |
 | `badge` | string \| null | 선택 | `인기` · `신상` · `가성비` 등 짧은 배지 문구 |
+| `price_krw` | integer | 선택 | 확인가격(원). 딥링크 고정 배너에 표시 |
+| `review_count` | integer | 선택 | 리뷰 수. 딥링크 고정 배너에 표시 |
+| `price_note` | string | 선택 | 가격 기준 메모 (예: `2026-12-25 기준 · 골드박스 특가 · 로켓배송`) |
+| `headline` | string | 선택 | 딥링크 고정 배너의 헤드라인. 쇼츠 헤드라인과 같은 문구를 넣습니다 |
 
-> 페이지는 **가격을 표시하지 않습니다.** 가격·재고·배송 정보는 클릭 시점의 쿠팡 기준이며, 카드에는 사실과 다른 내용을 적지 않습니다.
+> 가격·리뷰 수는 **확인 시점 기준**의 참고값이며, 가격·재고·배송 정보는 클릭 시점의 쿠팡 기준입니다. 카드에는 사실과 다른 내용을 적지 않습니다.
+
+### 딥링크 고정 배너
+
+- `https://leeyoungjin-git.github.io/oneulpick-hub/#p02` · `?item=2` · `#2` 로 접속하면 `#02` 상품이
+  검색창 위 최상단에 하이라이트 고정되고, `headline` 문구와 확인가격·리뷰 수·가격 메모가 표시됩니다.
+- `#p02` 는 쇼츠 설명란·고정 댓글의 `프로필 링크 → #02 검색` 동선과 맞춘 주소입니다.
+- 배너의 `전체 상품 목록 보기` 를 누르면 딥링크가 해제됩니다.
 
 ### 상품 추가 후 배포
 

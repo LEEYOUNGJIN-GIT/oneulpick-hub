@@ -112,6 +112,35 @@ class AddProductTest(unittest.TestCase):
     def test_validate_passes_on_empty(self):
         self.assertEqual(self.run_cli(["--data", str(self.data), "--validate"]), 0)
 
+    def test_optional_banner_fields_stored(self):
+        code = self.run_cli(base_args(
+            self.data,
+            price_krw=23690,
+            review_count=50656,
+            price_note="2026-12-25 기준 · 골드박스 특가 · 로켓배송",
+            headline="겨울밤 목 칼칼할 때 · 23,690원 특가",
+        ))
+        self.assertEqual(code, 0)
+        p = json.loads(self.data.read_text(encoding="utf-8"))[0]
+        self.assertEqual(p["price_krw"], 23690)
+        self.assertEqual(p["review_count"], 50656)
+        self.assertEqual(p["price_note"], "2026-12-25 기준 · 골드박스 특가 · 로켓배송")
+        self.assertEqual(p["headline"], "겨울밤 목 칼칼할 때 · 23,690원 특가")
+
+    def test_optional_banner_fields_omitted_by_default(self):
+        self.assertEqual(self.run_cli(base_args(self.data)), 0)
+        p = json.loads(self.data.read_text(encoding="utf-8"))[0]
+        for key in ("price_krw", "review_count", "price_note", "headline"):
+            self.assertNotIn(key, p)
+
+    def test_invalid_price_krw_rejected(self):
+        self.assertEqual(self.run_cli(base_args(self.data, price_krw=0)), 2)
+        self.assertFalse(self.data.exists())
+
+    def test_invalid_review_count_rejected(self):
+        self.assertEqual(self.run_cli(base_args(self.data, review_count=-1)), 2)
+        self.assertFalse(self.data.exists())
+
     def test_list_empty(self):
         self.assertEqual(self.run_cli(["--data", str(self.data), "--list"]), 0)
 

@@ -121,6 +121,23 @@ def validate_product(p: Any) -> List[str]:
     if badge is not None and badge != "" and not isinstance(badge, str):
         problems.append("badge 는 문자열이어야 합니다.")
 
+    price_krw = p.get("price_krw")
+    if price_krw is not None and (
+        not isinstance(price_krw, int) or isinstance(price_krw, bool) or price_krw <= 0
+    ):
+        problems.append("price_krw 는 양의 정수여야 합니다.")
+
+    review_count = p.get("review_count")
+    if review_count is not None and (
+        not isinstance(review_count, int) or isinstance(review_count, bool) or review_count < 0
+    ):
+        problems.append("review_count 는 0 이상의 정수여야 합니다.")
+
+    for key in ("price_note", "headline"):
+        value = p.get(key)
+        if value is not None and not isinstance(value, str):
+            problems.append(f"{key} 는 문자열이어야 합니다.")
+
     return problems
 
 
@@ -140,6 +157,16 @@ def build_product(args: argparse.Namespace) -> Dict[str, Any]:
         "date_added": date_added,
         "badge": (args.badge or "").strip() or None,
     }
+
+    # 선택 필드: 딥링크 고정 배너·메시지 일치용 (값이 있을 때만 저장)
+    if getattr(args, "price_krw", None) is not None:
+        product["price_krw"] = int(args.price_krw)
+    if getattr(args, "review_count", None) is not None:
+        product["review_count"] = int(args.review_count)
+    if getattr(args, "price_note", None):
+        product["price_note"] = args.price_note.strip()
+    if getattr(args, "headline", None):
+        product["headline"] = args.headline.strip()
     return product
 
 
@@ -215,6 +242,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--video-url", dest="video_url", help="쇼츠 URL (선택)")
     parser.add_argument("--date-added", dest="date_added", help="등록일 YYYY-MM-DD (기본: 오늘)")
     parser.add_argument("--badge", help="배지 문구 (선택, 예: 인기)")
+    parser.add_argument("--price-krw", dest="price_krw", type=int,
+                        help="확인가격(원, 선택) — 딥링크 고정 배너에 표시")
+    parser.add_argument("--review-count", dest="review_count", type=int,
+                        help="리뷰 수(선택) — 딥링크 고정 배너에 표시")
+    parser.add_argument("--price-note", dest="price_note",
+                        help="가격 기준 메모 (선택, 예: 2026-12-25 기준 · 골드박스 특가 · 로켓배송)")
+    parser.add_argument("--headline", help="딥링크 배너 헤드라인 (선택, 영상 헤드라인과 동일 문구)")
 
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true", help="등록된 상품 목록 출력")
