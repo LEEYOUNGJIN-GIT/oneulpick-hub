@@ -133,8 +133,19 @@ class AddProductTest(unittest.TestCase):
     def test_optional_banner_fields_omitted_by_default(self):
         self.assertEqual(self.run_cli(base_args(self.data)), 0)
         p = json.loads(self.data.read_text(encoding="utf-8"))[0]
-        for key in ("price_krw", "review_count", "price_note", "headline"):
+        for key in ("price_krw", "review_count", "price_note", "headline", "price_checked_at"):
             self.assertNotIn(key, p)
+
+    def test_price_checked_at_stored(self):
+        code = self.run_cli(base_args(self.data, price_checked_at="2026-12-26"))
+        self.assertEqual(code, 0)
+        p = json.loads(self.data.read_text(encoding="utf-8"))[0]
+        self.assertEqual(p["price_checked_at"], "2026-12-26")
+
+    def test_invalid_price_checked_at_rejected(self):
+        code = self.run_cli(base_args(self.data, price_checked_at="2026/12/26"))
+        self.assertEqual(code, 2)
+        self.assertFalse(self.data.exists())
 
     def test_invalid_price_krw_rejected(self):
         self.assertEqual(self.run_cli(base_args(self.data, price_krw=0)), 2)

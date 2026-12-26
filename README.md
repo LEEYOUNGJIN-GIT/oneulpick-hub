@@ -57,7 +57,7 @@ python3 scripts/add_product.py \
 
 - `--short-url` : 쿠팡 파트너스에서 발급받은 **실제** 링크만 넣습니다. (가짜·임의 링크 금지)
 - `--video-url`, `--badge` 는 선택입니다.
-- `--price-krw`, `--review-count`, `--price-note`, `--headline` 은 선택(딥링크 고정 배너용)이며, 값이 없으면 저장하지 않습니다.
+- `--price-krw`, `--review-count`, `--price-note`, `--headline`, `--price-checked-at` 은 선택(딥링크 고정 배너용)이며, 값이 없으면 저장하지 않습니다.
 - `id` 를 생략하면 `pick-01` 형식으로 자동 생성됩니다. (`--id pick-01` 로 지정 가능)
 - `date_added` 를 생략하면 오늘 날짜(YYYY-MM-DD)가 들어갑니다.
 - 같은 번호(`num`)나 같은 `id` 가 이미 있으면 거부합니다.
@@ -105,6 +105,7 @@ python3 scripts/add_product.py --validate   # 데이터 형식·중복 검사
 | `review_count` | integer | 선택 | 리뷰 수. 딥링크 고정 배너에 표시 |
 | `price_note` | string | 선택 | 가격 기준 메모 (예: `2026-12-25 기준 · 골드박스 특가 · 로켓배송`) |
 | `headline` | string | 선택 | 딥링크 고정 배너의 헤드라인. 쇼츠 헤드라인과 같은 문구를 넣습니다 |
+| `price_checked_at` | string | 선택 | 가격 확인일 `YYYY-MM-DD` |
 
 > 가격·리뷰 수는 **확인 시점 기준**의 참고값이며, 가격·재고·배송 정보는 클릭 시점의 쿠팡 기준입니다. 카드에는 사실과 다른 내용을 적지 않습니다.
 

@@ -138,6 +138,20 @@ def validate_product(p: Any) -> List[str]:
         if value is not None and not isinstance(value, str):
             problems.append(f"{key} 는 문자열이어야 합니다.")
 
+    price_checked_at = p.get("price_checked_at")
+    if price_checked_at is not None and price_checked_at != "":
+        if not isinstance(price_checked_at, str) or not DATE_RE.match(price_checked_at):
+            problems.append(
+                f"price_checked_at 는 YYYY-MM-DD 형식이어야 합니다: {price_checked_at!r}"
+            )
+        else:
+            try:
+                _dt.date.fromisoformat(price_checked_at)
+            except ValueError:
+                problems.append(
+                    f"price_checked_at 가 실제 날짜가 아닙니다: {price_checked_at!r}"
+                )
+
     return problems
 
 
@@ -167,6 +181,8 @@ def build_product(args: argparse.Namespace) -> Dict[str, Any]:
         product["price_note"] = args.price_note.strip()
     if getattr(args, "headline", None):
         product["headline"] = args.headline.strip()
+    if getattr(args, "price_checked_at", None):
+        product["price_checked_at"] = args.price_checked_at.strip()
     return product
 
 
@@ -249,6 +265,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--price-note", dest="price_note",
                         help="가격 기준 메모 (선택, 예: 2026-12-25 기준 · 골드박스 특가 · 로켓배송)")
     parser.add_argument("--headline", help="딥링크 배너 헤드라인 (선택, 영상 헤드라인과 동일 문구)")
+    parser.add_argument("--price-checked-at", dest="price_checked_at",
+                        help="가격 확인일 YYYY-MM-DD (선택)")
 
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true", help="등록된 상품 목록 출력")
