@@ -1,10 +1,13 @@
-"""scripts/add_product.py 단위 테스트 (표준 unittest)."""
+"""scripts/add_product.py 단위 테스트 + 화면 정렬(역순) 검증 (표준 unittest)."""
+import functools
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = importlib.util.spec_from_file_location("add_product", ROOT / "scripts" / "add_product.py")
@@ -143,6 +146,31 @@ class AddProductTest(unittest.TestCase):
 
     def test_list_empty(self):
         self.assertEqual(self.run_cli(["--data", str(self.data), "--list"]), 0)
+
+
+class DisplayOrderTest(unittest.TestCase):
+    """assets/app.js 기본 상품 목록은 최신순(높은 num이 맨 위)으로 정렬한다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.src = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
+
+    def test_sort_newest_first_comparator(self):
+        match = re.search(
+            r"function sortNewestFirst\(a, b\)\s*\{\s*return ([^;]+);", self.src
+        )
+        self.assertIsNotNone(match, "sortNewestFirst 비교 함수가 app.js에 있어야 합니다")
+        comparator = eval("lambda a, b: " + match.group(1).strip())
+        items = [SimpleNamespace(num=1), SimpleNamespace(num=2), SimpleNamespace(num=3)]
+        ordered = sorted(items, key=functools.cmp_to_key(comparator))
+        self.assertEqual([p.num for p in ordered], [3, 2, 1])
+
+    def test_default_list_uses_newest_first(self):
+        self.assertIn(".sort(sortNewestFirst)", self.src)
+        self.assertNotIn("return a.num - b.num", self.src)
+
+    def test_pinned_keeps_deeplink_first_then_newest_first(self):
+        self.assertIn("return pa - pb || sortNewestFirst(a, b);", self.src)
 
 
 if __name__ == "__main__":

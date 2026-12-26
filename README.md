@@ -15,7 +15,7 @@
 | 브랜드 헤더 | 오늘의 픽 · `@OneulPickLabKR` · 한 줄 소개 · 유튜브 채널 바로가기 버튼 |
 | 검색·필터 | 번호 검색(`#01`, `01`, `1`) / 키워드 검색 / 카테고리 칩(전체·생활·주방·정리·시즌) |
 | 딥링크 고정 배너 | `https://leeyoungjin-git.github.io/oneulpick-hub/#p02` 또는 `?item=2` 로 들어오면 해당 상품을 최상단에 하이라이트 고정하고, 영상 헤드라인과 같은 문구(`headline`)를 크게 보여 줍니다 |
-| 카드 목록 | `data/products.json`을 읽어 동적 렌더링. 0건이면 “준비 중” 안내 화면 표시 |
+| 카드 목록 | `data/products.json`을 읽어 동적 렌더링. 기본 정렬은 최신순(높은 `num`이 맨 위, 예: `#02` → `#01`). 0건이면 “준비 중” 안내 화면 표시 |
 | 푸터 | 대가성 고지 재안내 · 가격/재고 주의 문구 · `© 2026 오늘의 픽` |
 
 ## 파일 구조
@@ -61,7 +61,7 @@ python3 scripts/add_product.py \
 - `id` 를 생략하면 `pick-01` 형식으로 자동 생성됩니다. (`--id pick-01` 로 지정 가능)
 - `date_added` 를 생략하면 오늘 날짜(YYYY-MM-DD)가 들어갑니다.
 - 같은 번호(`num`)나 같은 `id` 가 이미 있으면 거부합니다.
-- 추가 후 `data/products.json` 은 `num` 순으로 정렬되어 저장됩니다.
+- 추가 후 `data/products.json` 은 `num` 오름차순으로 저장되며, 화면 목록은 최신 번호가 위로 오도록 역순(`num` 내림차순)으로 표시됩니다.
 
 ```bash
 python3 scripts/add_product.py --list       # 등록된 상품 목록 보기

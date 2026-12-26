@@ -33,6 +33,11 @@
     return String(n).padStart(2, '0');
   }
 
+  /* 기본 상품 목록 정렬: 최신(높은 번호)이 맨 위 — 예: #02, #01 */
+  function sortNewestFirst(a, b) {
+    return b.num - a.num;
+  }
+
   function formatNumber(n) {
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
@@ -130,7 +135,7 @@
       list = list.slice().sort(function (a, b) {
         var pa = a.num === state.pinnedNum ? 0 : 1;
         var pb = b.num === state.pinnedNum ? 0 : 1;
-        return pa - pb || a.num - b.num;
+        return pa - pb || sortNewestFirst(a, b);
       });
     }
     return list;
@@ -348,7 +353,7 @@
         state.products = data
           .map(normalizeProduct)
           .filter(Boolean)
-          .sort(function (a, b) { return a.num - b.num; });
+          .sort(sortNewestFirst);
         state.loaded = true;
         state.pinnedNum = parseDeepLinkNum();
         render();
