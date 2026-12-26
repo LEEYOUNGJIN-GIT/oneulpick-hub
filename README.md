@@ -5,7 +5,9 @@
 
 - **공개 URL**: https://leeyoungjin-git.github.io/oneulpick-hub/
 - **구성**: 순수 HTML / CSS / JS (빌드 도구·외부 프레임워크 없음, GitHub Pages `main` / 루트 배포)
-- **데이터**: `data/products.json` — 이 파일만 수정하면 페이지에 자동 반영됩니다.
+- **데이터**: `data/products.json` — 이 파일만 수정하면 페이지에 자동 반영됩니다. (현재 `#02`·`#03` 등록. `#01` 은 쇼츠 영상 비공개 삭제·Notion `중단`으로 카드 제거 — v0.5.1)
+- **v0.5.1 모바일 첫 화면**: `@media (max-width: 480px)` 압축 — 390×844 첫 화면 안에 상단 고지 + 강조 카드(번호 검색·`#pNN` 딥링크) + `쿠팡에서 보기` 버튼이 스크롤 없이 들어옵니다.
+- **GA4/UTM 확장 훅**: `assets/app.js → ANALYTICS_CONFIG.ga4_id: null` 로 자리만 둠(현재 추적 스크립트·쿠키 0건). 누적 조회 1,000회 도달 시 `ga4_id` 에 측정 ID만 넣으면 `initAnalytics()` 가 조건부 로드합니다.
 
 ## 화면 구성
 
@@ -27,7 +29,7 @@
 │   ├── style.css         # 모바일 최우선 반응형 스타일
 │   └── app.js            # products.json 로드 · 검색/필터 · 카드 렌더링
 ├── data/
-│   └── products.json     # 상품 데이터 (최신순 표시, 현재 #01~#03 등록)
+│   └── products.json     # 상품 데이터 (최신순 표시, 현재 #02~#03 등록)
 ├── scripts/
 │   └── add_product.py    # 상품 1건 추가 CLI (선택)
 ├── tests/

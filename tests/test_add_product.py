@@ -207,15 +207,25 @@ class NumberSearchHighlightTest(unittest.TestCase):
 
     def test_data_preserves_short_links_and_checked_dates(self):
         by_num = {p["num"]: p for p in self.products}
-        self.assertEqual(sorted(by_num.keys()), [1, 2, 3])
-        self.assertTrue(by_num[1]["short_url"].startswith("https://link.coupang.com/a/"))
+        self.assertEqual(sorted(by_num.keys()), [2, 3])  # #01 제거 (#01 영상·Notion 중단) → #02·#03만
         self.assertTrue(by_num[2]["short_url"].startswith("https://link.coupang.com/a/"))
         self.assertTrue(by_num[3]["short_url"].startswith("https://link.coupang.com/a/"))
+        self.assertEqual(by_num[2]["short_url"], "https://link.coupang.com/a/jLBZiJOCMS")
+        self.assertEqual(by_num[3]["short_url"], "https://link.coupang.com/a/jMGewpPZv2")
         # #02 특가 문구는 임의로 바꾸지 않고 확인일만 추가했다
         self.assertEqual(by_num[2]["price_krw"], 23690)
         self.assertIn("23,690원 특가", by_num[2]["headline"])
         self.assertEqual(by_num[2]["price_checked_at"], "2026-12-25")
         self.assertEqual(by_num[3]["price_checked_at"], "2026-12-26")
+        self.assertEqual(by_num[2]["video_url"], "https://www.youtube.com/shorts/gSmSeMGp6zs")
+
+    def test_number_one_removed(self):
+        """#01(필립스 보풀제거기, jLvp6tnEdg) 카드는 data/products.json 에서 제거됐다."""
+        self.assertNotIn(1, [p["num"] for p in self.products])
+        self.assertNotIn("pick-01", [p["id"] for p in self.products])
+        blob = json.dumps(self.products, ensure_ascii=False)
+        self.assertNotIn("보풀제거기", blob)
+        self.assertNotIn("jLvp6tnEdg", blob)
 
     def test_number_search_in_node(self):
         if not self.node:
@@ -233,7 +243,8 @@ function hl(pinned, q) {
 }
 out.hl03 = hl(null, '03');
 out.hl3 = hl(null, '3');
-out.hlHash01 = hl(null, '#01');
+out.hlHash02 = hl(null, '#02');
+out.hlGone01 = hl(null, '#01');
 out.hlPinned = hl(2, '03');
 out.hlNone = hl(null, '99');
 out.facts3 = app.buildPinnedFacts(products.find(p => p.num === 3));
@@ -247,14 +258,15 @@ console.log(JSON.stringify(out));
         res = subprocess.run([self.node, "-e", script], capture_output=True, text=True, cwd=str(ROOT), timeout=30)
         self.assertEqual(res.returncode, 0, res.stderr)
         out = json.loads(res.stdout)
-        self.assertEqual(out["order"], [3, 2, 1])  # 최신순 유지
+        self.assertEqual(out["order"], [3, 2])  # 최신순 유지 · #01 제거
         self.assertEqual(dict(out["parse"]), {
             "03": 3, "#3": 3, " 03 ": 3, "3": 3, "#03": 3,
             "abc": None, "": None, "0": None, "12": 12,
         })
         self.assertEqual(out["hl03"], {"mode": "search", "num": 3, "productNum": 3})
         self.assertEqual(out["hl3"], {"mode": "search", "num": 3, "productNum": 3})
-        self.assertEqual(out["hlHash01"], {"mode": "search", "num": 1, "productNum": 1})
+        self.assertEqual(out["hlHash02"], {"mode": "search", "num": 2, "productNum": 2})
+        self.assertIsNone(out["hlGone01"])  # #01 제거 후 '#01' 검색 → 강조 카드 없음
         self.assertEqual(out["hlPinned"], {"mode": "deeplink", "num": 2, "productNum": 2})  # 딥링크 우선
         self.assertIsNone(out["hlNone"])
         # 강조 카드: 가격 · 리뷰 · 확인일(price_checked_at)
@@ -269,6 +281,71 @@ console.log(JSON.stringify(out));
         self.assertTrue(out["deal2"] and not out["deal3"])
         self.assertEqual(out["match03"], [3])
         self.assertEqual(out["matchTitle"], [2])
+
+
+class MobileFirstScreenTest(unittest.TestCase):
+    """v0.5.1 — 390×844 첫 화면 안에 고지 + 강조 카드 + '쿠팡에서 보기' 버튼."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.css = (ROOT / "assets" / "style.css").read_text(encoding="utf-8")
+        cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def test_mobile_480_media_query_compresses_layout(self):
+        m = re.search(r"@media\s*\(max-width:\s*480px\)\s*\{(.*?)\n\}", self.css, re.S)
+        self.assertIsNotNone(m, "@media (max-width: 480px) 블록이 있어야 합니다")
+        block = m.group(1)
+        for needle in (
+            ".disclosure", ".hero", ".brand-mark", ".yt-btn", ".pinned-card",
+            ".pinned-headline", ".pinned-facts", ".pinned-summary", "-webkit-line-clamp: 2",
+            ".pinned-card .card-actions .btn", ".controls",
+        ):
+            self.assertIn(needle, block, needle)
+
+    def test_viewport_meta_and_highlight_before_controls(self):
+        self.assertIn('name="viewport"', self.html)
+        self.assertIn("width=device-width", self.html)
+        # 강조 카드 섹션이 검색·카테고리보다 먼저 그려져 첫 화면에 바로 보인다
+        self.assertLess(self.html.index('id="pinned-pick"'), self.html.index('class="controls"'))
+
+
+class AnalyticsHookTest(unittest.TestCase):
+    """v0.5.1 — GA4/UTM 확장 훅 자리만 남기고 기본 비활성(추적 스크립트·쿠키 0건)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.src = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
+        cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
+        cls.node = shutil.which("node") or (
+            "/workspace/.local/bin/node" if Path("/workspace/.local/bin/node").exists() else None
+        )
+
+    def test_source_has_ga4_hook_disabled(self):
+        self.assertIn("ga4_id: null", self.src)
+        self.assertIn("ANALYTICS_CONFIG", self.src)
+        self.assertIn("initAnalytics", self.src)
+        self.assertIn("누적 조회 1,000회", self.src)
+        # gtag 로더 URL 은 app.js 의 조건부 훅 안에만 있다 (ga4_id 가 null 이면 실행되지 않는다)
+        self.assertEqual(self.src.count("googletagmanager.com/gtag/js"), 1)
+        self.assertNotIn("googletagmanager", self.html)
+
+    def test_index_html_loads_no_tracker(self):
+        self.assertNotIn("<script", self.html.replace('<script src="assets/app.js" defer></script>', ""))
+        self.assertNotIn("gtag(", self.html)
+        self.assertNotIn("googletagmanager", self.html)
+
+    def test_init_analytics_noop_in_node(self):
+        if not self.node:
+            self.skipTest("node runtime not available")
+        script = (
+            "const app = require('./assets/app.js');"
+            "console.log(JSON.stringify({id: app.ANALYTICS_CONFIG.ga4_id, res: app.initAnalytics()}));"
+        )
+        res = subprocess.run([self.node, "-e", script], capture_output=True, text=True, cwd=str(ROOT), timeout=30)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        out = json.loads(res.stdout)
+        self.assertIsNone(out["id"])
+        self.assertFalse(out["res"]["loaded"])
 
 
 if __name__ == "__main__":

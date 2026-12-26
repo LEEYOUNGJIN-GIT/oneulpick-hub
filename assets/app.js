@@ -10,6 +10,33 @@
   var DATA_URL = 'data/products.json';
   var isBrowser = (typeof document !== 'undefined');
 
+  /* v0.5.1 — GA4/UTM 확장 훅 자리 (현재 비활성: ga4_id: null → 추적 스크립트 로드 0건 · 쿠키 0개)
+     켜는 조건: 누적 조회 1,000회 (oneulpick-pipeline docs/BACKLOG_V05_1.md)
+     켜는 법: ga4_id 에 GA4 측정 ID("G-XXXX")만 넣으면 initAnalytics() 가 gtag.js 를 조건부로 로드한다. */
+  var ANALYTICS_CONFIG = {
+    ga4_id: null,
+    ga4_min_trigger: '누적 조회 1,000회',
+    send_page_view: true
+  };
+
+  function initAnalytics() {
+    if (!ANALYTICS_CONFIG.ga4_id) {
+      return { loaded: false, reason: 'ga4_id null — 추적 스크립트 로드 안 함' };
+    }
+    if (!isBrowser) return { loaded: false, reason: 'no browser' };
+    var id = String(ANALYTICS_CONFIG.ga4_id).trim();
+    if (!/^G-[A-Z0-9]+$/i.test(id)) return { loaded: false, reason: 'invalid ga4_id' };
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id, { send_page_view: !!ANALYTICS_CONFIG.send_page_view });
+    return { loaded: true, ga4_id: id };
+  }
+
   function byId(id) {
     return (isBrowser && document && document.getElementById) ? document.getElementById(id) : null;
   }
@@ -484,6 +511,7 @@
 
   if (isBrowser) {
     document.addEventListener('DOMContentLoaded', function () {
+      initAnalytics();
       bind();
       loadProducts();
     });
@@ -493,6 +521,8 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       CATEGORIES: CATEGORIES,
+      ANALYTICS_CONFIG: ANALYTICS_CONFIG,
+      initAnalytics: initAnalytics,
       pad2: pad2,
       sortNewestFirst: sortNewestFirst,
       formatNumber: formatNumber,
