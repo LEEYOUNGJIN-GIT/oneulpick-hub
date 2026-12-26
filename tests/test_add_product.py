@@ -1,8 +1,10 @@
-"""scripts/add_product.py 단위 테스트 + 화면 정렬(역순) 검증 (표준 unittest)."""
+"""scripts/add_product.py 단위 테스트 + 화면 정렬(역순)·번호 검색 강조 카드 검증 (표준 unittest)."""
 import functools
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -182,6 +184,91 @@ class DisplayOrderTest(unittest.TestCase):
 
     def test_pinned_keeps_deeplink_first_then_newest_first(self):
         self.assertIn("return pa - pb || sortNewestFirst(a, b);", self.src)
+
+
+class NumberSearchHighlightTest(unittest.TestCase):
+    """v0.5 P0-3 — 번호 검색("03"/"3") 정확 일치 시 가격·리뷰·확인일·구매 버튼이 보이는 강조 카드."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.src = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
+        cls.products = json.loads((ROOT / "data" / "products.json").read_text(encoding="utf-8"))
+        cls.node = shutil.which("node") or (
+            "/workspace/.local/bin/node" if Path("/workspace/.local/bin/node").exists() else None
+        )
+
+    def test_source_has_exact_number_highlight(self):
+        for needle in ("parseExactNumQuery", "resolveHighlight", "buildPinnedFacts", "pinned-facts",
+                       "price_checked_at", "번호 검색 결과", "특가는 종료될 수 있습니다"):
+            self.assertIn(needle, self.src)
+        # 기존 딥링크(#pNN / ?item=N) 파서는 그대로 유지
+        self.assertIn("^#p0*(\\d{1,3})$", self.src)
+        self.assertIn("get('item')", self.src)
+
+    def test_data_preserves_short_links_and_checked_dates(self):
+        by_num = {p["num"]: p for p in self.products}
+        self.assertEqual(sorted(by_num.keys()), [1, 2, 3])
+        self.assertTrue(by_num[1]["short_url"].startswith("https://link.coupang.com/a/"))
+        self.assertTrue(by_num[2]["short_url"].startswith("https://link.coupang.com/a/"))
+        self.assertTrue(by_num[3]["short_url"].startswith("https://link.coupang.com/a/"))
+        # #02 특가 문구는 임의로 바꾸지 않고 확인일만 추가했다
+        self.assertEqual(by_num[2]["price_krw"], 23690)
+        self.assertIn("23,690원 특가", by_num[2]["headline"])
+        self.assertEqual(by_num[2]["price_checked_at"], "2026-12-25")
+        self.assertEqual(by_num[3]["price_checked_at"], "2026-12-26")
+
+    def test_number_search_in_node(self):
+        if not self.node:
+            self.skipTest("node runtime not available")
+        script = r"""
+const app = require('./assets/app.js');
+const fs = require('fs');
+const products = JSON.parse(fs.readFileSync('./data/products.json', 'utf8')).map(app.normalizeProduct).filter(Boolean).sort(app.sortNewestFirst);
+const out = {};
+out.order = products.map(p => p.num);
+out.parse = ['03', '#3', ' 03 ', '3', '#03', 'abc', '', '0', '12'].map(q => [q, app.parseExactNumQuery(q)]);
+function hl(pinned, q) {
+  const h = app.resolveHighlight(products, pinned, q);
+  return h ? {mode: h.mode, num: h.num, productNum: h.product.num} : null;
+}
+out.hl03 = hl(null, '03');
+out.hl3 = hl(null, '3');
+out.hlHash01 = hl(null, '#01');
+out.hlPinned = hl(2, '03');
+out.hlNone = hl(null, '99');
+out.facts3 = app.buildPinnedFacts(products.find(p => p.num === 3));
+out.facts2 = app.buildPinnedFacts(products.find(p => p.num === 2));
+out.deal2 = app.isDealProduct(products.find(p => p.num === 2));
+out.deal3 = app.isDealProduct(products.find(p => p.num === 3));
+out.match03 = products.filter(p => app.matchesQuery(p, '03')).map(p => p.num);
+out.matchTitle = products.filter(p => app.matchesQuery(p, '가습기')).map(p => p.num);
+console.log(JSON.stringify(out));
+"""
+        res = subprocess.run([self.node, "-e", script], capture_output=True, text=True, cwd=str(ROOT), timeout=30)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        out = json.loads(res.stdout)
+        self.assertEqual(out["order"], [3, 2, 1])  # 최신순 유지
+        self.assertEqual(dict(out["parse"]), {
+            "03": 3, "#3": 3, " 03 ": 3, "3": 3, "#03": 3,
+            "abc": None, "": None, "0": None, "12": 12,
+        })
+        self.assertEqual(out["hl03"], {"mode": "search", "num": 3, "productNum": 3})
+        self.assertEqual(out["hl3"], {"mode": "search", "num": 3, "productNum": 3})
+        self.assertEqual(out["hlHash01"], {"mode": "search", "num": 1, "productNum": 1})
+        self.assertEqual(out["hlPinned"], {"mode": "deeplink", "num": 2, "productNum": 2})  # 딥링크 우선
+        self.assertIsNone(out["hlNone"])
+        # 강조 카드: 가격 · 리뷰 · 확인일(price_checked_at)
+        f3 = {f["label"]: f["value"] for f in out["facts3"]}
+        self.assertEqual(f3["가격"], "28,900원")
+        self.assertEqual(f3["리뷰"], "783개")
+        self.assertEqual(f3["확인일"], "2026-12-26")
+        f2 = {f["label"]: f["value"] for f in out["facts2"]}
+        self.assertEqual(f2["가격"], "23,690원")
+        self.assertEqual(f2["리뷰"], "50,656개")
+        self.assertEqual(f2["확인일"], "2026-12-25")
+        self.assertTrue(out["deal2"] and not out["deal3"])
+        self.assertEqual(out["match03"], [3])
+        self.assertEqual(out["matchTitle"], [2])
 
 
 if __name__ == "__main__":

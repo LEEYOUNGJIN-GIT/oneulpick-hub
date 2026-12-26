@@ -483,6 +483,48 @@ a { color: inherit; }
   font-weight: 600;
   color: var(--muted);
 }
+/* v0.5 P0-3 — 강조 카드(딥링크 · 번호 검색 정확 일치) 구매 근거: 가격 · 리뷰 · 확인일 */
+.pinned-facts {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pinned-fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid var(--coral);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.pinned-fact-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--coral-dark);
+}
+.pinned-fact-value {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.pinned-fact-note {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pinned-deal-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--coral-dark);
+  font-weight: 600;
+}
 .pinned-summary {
   margin: 6px 0 0;
   font-size: 14px;
