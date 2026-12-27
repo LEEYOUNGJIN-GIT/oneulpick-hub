@@ -220,11 +220,11 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[2]["price_checked_at"], "2026-12-25")
         self.assertEqual(by_num[3]["price_checked_at"], "2026-12-26")
         self.assertEqual(by_num[2]["video_url"], "https://www.youtube.com/shorts/gSmSeMGp6zs")
-        # #04 — 2026-12-27 등록, 업로드 전이라 video_url 은 null
+        # #04 — 2026-12-27 등록 · 공개 업로드 완료(_KbM_tFQjBY)로 video_url 연결
         self.assertEqual(by_num[4]["price_krw"], 26990)
         self.assertEqual(by_num[4]["review_count"], 53906)
         self.assertEqual(by_num[4]["price_checked_at"], "2026-12-27")
-        self.assertIsNone(by_num[4]["video_url"])
+        self.assertEqual(by_num[4]["video_url"], "https://youtube.com/shorts/_KbM_tFQjBY")
 
     def test_number_one_removed(self):
         """#01(필립스 보풀제거기, jLvp6tnEdg) 카드는 data/products.json 에서 제거됐다."""
