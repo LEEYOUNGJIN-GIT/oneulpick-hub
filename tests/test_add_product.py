@@ -227,11 +227,11 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[4]["review_count"], 53906)
         self.assertEqual(by_num[4]["price_checked_at"], "2026-12-27")
         self.assertEqual(by_num[4]["video_url"], "https://youtube.com/shorts/_KbM_tFQjBY")
-        # #05 — 2026-12-28 등록 · 렌더완료(업로드 전)라 video_url null
+        # #05 — 2026-12-27 등록 · 공개 업로드 완료(VivtoybMDGg)로 video_url 연결
         self.assertEqual(by_num[5]["price_krw"], 52820)
         self.assertEqual(by_num[5]["review_count"], 52403)
         self.assertEqual(by_num[5]["price_checked_at"], "2026-12-27")
-        self.assertIsNone(by_num[5]["video_url"])
+        self.assertEqual(by_num[5]["video_url"], "https://youtube.com/shorts/VivtoybMDGg")
         self.assertEqual(by_num[5]["headline"], "데우기·해동, 다이얼 두 개로 끝")
 
     def test_number_one_removed(self):
