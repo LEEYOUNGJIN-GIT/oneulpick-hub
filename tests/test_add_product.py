@@ -243,11 +243,11 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[6]["price_checked_at"], "2026-12-28")
         self.assertEqual(by_num[6]["video_url"], "https://youtube.com/shorts/ncHUYIeoRVg")
         self.assertEqual(by_num[6]["headline"], "책상 부스러기, 470g으로 슥")
-        # #07 — 2026-12-29 등록 · 렌더완료(업로드 대기) → video_url null
+        # #07 — 2026-12-29 등록 · 공개 업로드 완료(P-34NEWZbZw)로 video_url 연결
         self.assertEqual(by_num[7]["price_krw"], 43900)
         self.assertEqual(by_num[7]["review_count"], 13936)
         self.assertEqual(by_num[7]["price_checked_at"], "2026-12-29")
-        self.assertIsNone(by_num[7]["video_url"])
+        self.assertEqual(by_num[7]["video_url"], "https://youtube.com/shorts/P-34NEWZbZw")
         self.assertEqual(by_num[7]["headline"], "갓 튀긴 치킨, 기름 없이?")
         self.assertEqual(by_num[7]["category"], "주방")
 
