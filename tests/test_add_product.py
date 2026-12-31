@@ -275,7 +275,7 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[10]["review_count"], 7227)
         self.assertEqual(by_num[10]["price_checked_at"], "2026-12-31")
         self.assertIsNone(by_num[10]["video_url"])
-        self.assertEqual(by_num[10]["headline"], "내일 영하 13도, 방은 아직 얼죽죽?")
+        self.assertEqual(by_num[10]["headline"], "오늘 영하 13도, 방은 아직 얼음장?")
         self.assertEqual(by_num[10]["category"], "시즌")
 
     def test_number_one_removed(self):
