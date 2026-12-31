@@ -223,7 +223,7 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[6]["short_url"], "https://link.coupang.com/a/jQG00Nnqa4")
         self.assertEqual(by_num[7]["short_url"], "https://link.coupang.com/a/jRPkIqTekS")
         self.assertEqual(by_num[8]["short_url"], "https://link.coupang.com/a/jSyTif2OA0")
-        self.assertEqual(by_num[9]["short_url"], "https://link.coupang.com/a/jT3O76Uou")
+        self.assertEqual(by_num[9]["short_url"], "https://link.coupang.com/a/jT3O76Uoou")
         # #02 특가 문구는 임의로 바꾸지 않고 확인일만 추가했다
         self.assertEqual(by_num[2]["price_krw"], 23690)
         self.assertIn("23,690원 특가", by_num[2]["headline"])
