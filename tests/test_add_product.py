@@ -270,11 +270,11 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[9]["video_url"], "https://youtube.com/shorts/63xdbIdzvgk")
         self.assertEqual(by_num[9]["headline"], "내일 영하 9도, 이불 속 아직 차갑죠?")
         self.assertEqual(by_num[9]["category"], "시즌")
-        # #10 — 2026-12-31 등록 · 렌더완료(업로드 대기) · video_url 없음
+        # #10 — 2027-01-01 13:30 공개 업로드 완료(TtNsFVO-25w)로 video_url 연결
         self.assertEqual(by_num[10]["price_krw"], 34990)
         self.assertEqual(by_num[10]["review_count"], 7227)
         self.assertEqual(by_num[10]["price_checked_at"], "2026-12-31")
-        self.assertIsNone(by_num[10]["video_url"])
+        self.assertEqual(by_num[10]["video_url"], "https://youtube.com/shorts/TtNsFVO-25w")
         self.assertEqual(by_num[10]["headline"], "오늘 영하 13도, 방은 아직 얼음장?")
         self.assertEqual(by_num[10]["category"], "시즌")
 
