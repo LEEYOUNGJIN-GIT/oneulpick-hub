@@ -207,7 +207,7 @@ class NumberSearchHighlightTest(unittest.TestCase):
 
     def test_data_preserves_short_links_and_checked_dates(self):
         by_num = {p["num"]: p for p in self.products}
-        self.assertEqual(sorted(by_num.keys()), [2, 3, 4, 5, 6, 7, 8, 9, 10])  # #01 제거 (#01 영상·Notion 중단) → #02~#10
+        self.assertEqual(sorted(by_num.keys()), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11])  # #01 제거 (#01 영상·Notion 중단) → #02~#11
         self.assertTrue(by_num[2]["short_url"].startswith("https://link.coupang.com/a/"))
         self.assertTrue(by_num[3]["short_url"].startswith("https://link.coupang.com/a/"))
         self.assertTrue(by_num[4]["short_url"].startswith("https://link.coupang.com/a/"))
@@ -217,6 +217,7 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertTrue(by_num[8]["short_url"].startswith("https://link.coupang.com/a/"))
         self.assertTrue(by_num[9]["short_url"].startswith("https://link.coupang.com/a/"))
         self.assertTrue(by_num[10]["short_url"].startswith("https://link.coupang.com/a/"))
+        self.assertTrue(by_num[11]["short_url"].startswith("https://link.coupang.com/a/"))
         self.assertEqual(by_num[2]["short_url"], "https://link.coupang.com/a/jLBZiJOCMS")
         self.assertEqual(by_num[3]["short_url"], "https://link.coupang.com/a/jMGewpPZv2")
         self.assertEqual(by_num[4]["short_url"], "https://link.coupang.com/a/jOv0i6nvmm")
@@ -226,6 +227,7 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[8]["short_url"], "https://link.coupang.com/a/jSyTif2OA0")
         self.assertEqual(by_num[9]["short_url"], "https://link.coupang.com/a/jT3O76Uoou")
         self.assertEqual(by_num[10]["short_url"], "https://link.coupang.com/a/jVPi1erA96")
+        self.assertEqual(by_num[11]["short_url"], "https://link.coupang.com/a/jXuezuMN3I")
         # #02 특가 문구는 임의로 바꾸지 않고 확인일만 추가했다
         self.assertEqual(by_num[2]["price_krw"], 23690)
         self.assertIn("23,690원 특가", by_num[2]["headline"])
@@ -277,6 +279,14 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[10]["video_url"], "https://youtube.com/shorts/TtNsFVO-25w")
         self.assertEqual(by_num[10]["headline"], "오늘 영하 13도, 방은 아직 얼음장?")
         self.assertEqual(by_num[10]["category"], "시즌")
+        # #11 — 2027-01-02 렌더완료 · 업로드 대기(video_url null)
+        self.assertEqual(by_num[11]["price_krw"], 25100)
+        self.assertEqual(by_num[11]["review_count"], 9999)
+        self.assertEqual(by_num[11]["price_checked_at"], "2027-01-01")
+        self.assertIsNone(by_num[11]["video_url"])
+        self.assertEqual(by_num[11]["headline"], "1.7L, 2200W, 얼마?")
+        self.assertEqual(by_num[11]["category"], "주방")
+        self.assertEqual(by_num[11]["badge"], "추천")
 
     def test_number_one_removed(self):
         """#01(필립스 보풀제거기, jLvp6tnEdg) 카드는 data/products.json 에서 제거됐다."""
@@ -333,12 +343,15 @@ out.facts9 = app.buildPinnedFacts(products.find(p => p.num === 9));
 out.match10 = products.filter(p => app.matchesQuery(p, '10')).map(p => p.num);
 out.hl10 = hl(null, '10');
 out.facts10 = app.buildPinnedFacts(products.find(p => p.num === 10));
+out.match11 = products.filter(p => app.matchesQuery(p, '11')).map(p => p.num);
+out.hl11 = hl(null, '11');
+out.facts11 = app.buildPinnedFacts(products.find(p => p.num === 11));
 console.log(JSON.stringify(out));
 """
         res = subprocess.run([self.node, "-e", script], capture_output=True, text=True, cwd=str(ROOT), timeout=30)
         self.assertEqual(res.returncode, 0, res.stderr)
         out = json.loads(res.stdout)
-        self.assertEqual(out["order"], [10, 9, 8, 7, 6, 5, 4, 3, 2])  # 최신순 · #10 → #09 → #08 → #07 → #06 → #05 → #04 → #03 → #02
+        self.assertEqual(out["order"], [11, 10, 9, 8, 7, 6, 5, 4, 3, 2])  # 최신순 · #11 → #10 → … → #02
         self.assertEqual(dict(out["parse"]), {
             "03": 3, "#3": 3, " 03 ": 3, "3": 3, "#03": 3,
             "abc": None, "": None, "0": None, "12": 12,
@@ -400,6 +413,12 @@ console.log(JSON.stringify(out));
         self.assertEqual(f10["가격"], "34,990원")
         self.assertEqual(f10["리뷰"], "7,227개")
         self.assertEqual(f10["확인일"], "2026-12-31")
+        self.assertEqual(out["hl11"], {"mode": "search", "num": 11, "productNum": 11})
+        self.assertEqual(out["match11"], [11])
+        f11 = {f["label"]: f["value"] for f in out["facts11"]}
+        self.assertEqual(f11["가격"], "25,100원")
+        self.assertEqual(f11["리뷰"], "9,999개")
+        self.assertEqual(f11["확인일"], "2027-01-01")
         self.assertTrue(out["deal2"] and not out["deal3"])
         self.assertEqual(out["match03"], [3])
         self.assertEqual(out["matchTitle"], [2])
