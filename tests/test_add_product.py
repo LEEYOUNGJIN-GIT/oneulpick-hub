@@ -279,11 +279,11 @@ class NumberSearchHighlightTest(unittest.TestCase):
         self.assertEqual(by_num[10]["video_url"], "https://youtube.com/shorts/TtNsFVO-25w")
         self.assertEqual(by_num[10]["headline"], "오늘 영하 13도, 방은 아직 얼음장?")
         self.assertEqual(by_num[10]["category"], "시즌")
-        # #11 — 2027-01-02 렌더완료 · 업로드 대기(video_url null)
+        # #11 — 2027-01-02 13:30 공개 업로드 완료(q14JiwlVDp8)로 video_url 연결
         self.assertEqual(by_num[11]["price_krw"], 25100)
         self.assertEqual(by_num[11]["review_count"], 9999)
         self.assertEqual(by_num[11]["price_checked_at"], "2027-01-01")
-        self.assertIsNone(by_num[11]["video_url"])
+        self.assertEqual(by_num[11]["video_url"], "https://youtube.com/shorts/q14JiwlVDp8")
         self.assertEqual(by_num[11]["headline"], "1.7L, 2200W, 얼마?")
         self.assertEqual(by_num[11]["category"], "주방")
         self.assertEqual(by_num[11]["badge"], "추천")
